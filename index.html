@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>NexConnect — Creator Monetization Platform</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-brand-50: #f5f3ff;
+      --color-brand-100: #ede9fe;
+      --color-brand-200: #ddd6fe;
+      --color-brand-300: #c4b5fd;
+      --color-brand-400: #a78bfa;
+      --color-brand-500: #8b5cf6;
+      --color-brand-600: #7c3aed;
+      --color-brand-700: #6d28d9;
+      --color-brand-800: #5b21b6;
+      --color-brand-900: #4c1d95;
+      --color-accent: #ec4899;
+    }
+  </style>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+    body { overflow-x: hidden; }
+    .glass-bg { backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); background: rgba(255,255,255,0.92); }
+    .dark .glass-bg { background: rgba(17,24,39,0.92); }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .fade-in { animation: fadeIn 0.4s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .gradient-text { background: linear-gradient(135deg, #1e1b4b, #7c3aed 50%, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .card-hover { transition: all 0.3s cubic-bezier(.25,.8,.25,1); }
+    .card-hover:hover { transform: translateY(-6px); box-shadow: 0 24px 48px -12px rgba(124,58,237,0.18); }
+    .btn-primary { background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%); color: #fff; }
+    .btn-primary:hover { background: linear-gradient(135deg, #6d28d9 0%, #9333ea 100%); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,58,237,0.35); }
+    .section-hidden { display: none !important; }
+    .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    input:focus, select:focus, textarea:focus { border-color: #7c3aed !important; box-shadow: 0 0 0 3px rgba(124,58,237,0.15) !important; }
+    .nav-active { background: rgba(124,58,237,0.1); color: #7c3aed; }
+    .dark .nav-active { background: rgba(124,58,237,0.2); color: #a78bfa; }
+    .mob-nav-active { color: #7c3aed !important; }
+    .dark .mob-nav-active { color: #a78bfa !important; }
+    .tag-pill { font-size: 11px; padding: 4px 10px; border-radius: 100px; font-weight: 600; white-space: nowrap; }
+    .toast-slide { animation: slideIn 0.4s ease-out; }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(60px); } to { opacity: 1; transform: translateX(0); } }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .logo-fallback { display: none; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100 min-h-screen transition-colors duration-300">
+
+  <!-- REDIRECT LAYER -->
+  <div id="redirect-layer" class="section-hidden fixed inset-0 z-[100] bg-white dark:bg-gray-950 flex items-center justify-center">
+    <div class="text-center p-6">
+      <div class="w-14 h-14 border-4 border-brand-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+      <h2 class="text-xl font-bold">Redirecting...</h2>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[90] space-y-3 w-80 pointer-events-none" style="max-width:calc(100vw - 32px)"></div>
+
+  <!-- AUTH SECTION -->
+  <div id="auth-section" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-brand-50 via-white to-pink-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
+    <div class="w-full max-w-md fade-in">
+      <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl p-6 sm:p-8 border border-gray-200/80 dark:border-gray-800">
+        <div class="text-center mb-8">
+          <div class="w-20 h-20 mx-auto mb-4 relative">
+            <img src="logo.png" alt="NexConnect" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <div class="logo-fallback w-full h-full">
+              <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-xl">
+                <defs>
+                  <linearGradient id="ncN" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#1e1b4b"/>
+                    <stop offset="55%" stop-color="#6d28d9"/>
+                    <stop offset="100%" stop-color="#9333ea"/>
+                  </linearGradient>
+                  <linearGradient id="ncC" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#7c3aed"/>
+                    <stop offset="60%" stop-color="#a855f7"/>
+                    <stop offset="100%" stop-color="#ec4899"/>
+                  </linearGradient>
+                  <linearGradient id="ncDoc" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#7c3aed"/>
+                    <stop offset="100%" stop-color="#ec4899"/>
+                  </linearGradient>
+                </defs>
+                <path d="M18 18 C18 14,22 14,25 16 L58 72 L58 22 C58 17,62 17,64 17 L76 17 C79 17,80 20,80 22 L80 100 C80 104,76 104,74 102 L40 46 L40 98 C40 102,36 102,34 102 L22 102 C19 102,18 99,18 97 Z" fill="url(#ncN)"/>
+                <path d="M62 18 C95 18,112 42,112 64 C112 90,88 108,64 108 C55 108,48 105,42 101" fill="none" stroke="url(#ncC)" stroke-width="14" stroke-linecap="round"/>
+                <g transform="translate(58, 42)">
+                  <path d="M4 4 L30 4 L46 20 L46 68 L4 68 Z" fill="url(#ncDoc)" opacity="0.95"/>
+                  <path d="M30 4 L30 20 L46 20" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+                  <path d="M18 58 L25 65 L36 54" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <line x1="25" y1="48" x2="25" y2="65" stroke="white" stroke-width="4" stroke-linecap="round"/>
+                </g>
+                <circle cx="100" cy="48" r="5.5" fill="#ec4899"/>
+                <circle cx="115" cy="38" r="4" fill="#ec4899"/>
+                <circle cx="115" cy="60" r="4" fill="#ec4899"/>
+                <line x1="100" y1="48" x2="115" y2="38" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="100" y1="48" x2="115" y2="60" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+          <h1 class="text-3xl font-black gradient-text tracking-tight">NexConnect</h1>
+          <p class="text-gray-500 text-sm mt-1">Monetize your content with tracked links</p>
+        </div>
+
+        <div class="flex bg-gray-100 dark:bg-gray-800 rounded-xl p-1 mb-6">
+          <button onclick="app.setAuthMode('login')" id="tab-login" class="flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all duration-200 cursor-pointer">Login</button>
+          <button onclick="app.setAuthMode('register')" id="tab-register" class="flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all duration-200 cursor-pointer">Sign Up</button>
+        </div>
+
+        <div id="firebase-notice" class="section-hidden mb-4 p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-xl text-xs text-yellow-800 dark:text-yellow-200">
+          <i class="fa-solid fa-triangle-exclamation mr-1"></i> Firebase is not configured. Add your Firebase config in the script section.
+        </div>
+
+        <form id="auth-form" onsubmit="app.handleAuth(event)" class="space-y-4">
+          <div id="name-field" class="section-hidden">
+            <label class="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Full Name</label>
+            <input type="text" id="auth-name" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none transition-all" placeholder="John Doe">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Email</label>
+            <input type="email" id="auth-email" required class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none transition-all" placeholder="you@example.com">
+          </div>
+          <div>
+            <label class="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Password</label>
+            <input type="password" id="auth-password" required minlength="6" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none transition-all" placeholder="••••••••">
+          </div>
+          <div id="referral-field" class="section-hidden">
+            <label class="block text-sm font-semibold mb-1.5 text-gray-700 dark:text-gray-300">Referral Code <span class="text-gray-400 font-normal">(optional)</span></label>
+            <input type="text" id="auth-referral" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none transition-all" placeholder="FRIEND123">
+          </div>
+
+          <button type="submit" id="auth-submit" class="btn-primary w-full py-3.5 rounded-xl font-bold text-base transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer mt-2" style="min-height:52px;">
+            <span>Login</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </form>
+
+        <div class="relative my-6">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-200 dark:border-gray-700"></div></div>
+          <div class="relative flex justify-center text-xs"><span class="bg-white dark:bg-gray-900 px-3 text-gray-400">OR CONTINUE WITH</span></div>
+        </div>
+
+        <button onclick="app.signInWithGoogle()" class="w-full py-3 border-2 border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-xl font-semibold transition-all flex items-center justify-center gap-3 cursor-pointer" style="min-height:48px;">
+          <img src="https://www.svgrepo.com/show/475656/google-color.svg" class="w-5 h-5" alt="Google">
+          <span>Google</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div id="onboarding-section" class="section-hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-brand-50 via-white to-pink-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950">
+    <div class="w-full max-w-2xl fade-in">
+      <div class="bg-white dark:bg-gray-900 rounded-3xl shadow-2xl p-6 sm:p-8 border border-gray-200/80 dark:border-gray-800">
+        <div class="mb-8">
+          <div class="flex justify-between items-center mb-3">
+            <span class="text-xs font-bold text-brand-600 dark:text-brand-400 tracking-wider">STEP <span id="onb-step-num">1</span> OF 3</span>
+            <span class="text-xs text-gray-500 font-medium" id="onb-step-label">Choose Role</span>
+          </div>
+          <div class="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+            <div id="onb-progress" class="h-full rounded-full transition-all duration-500" style="width:33%; background: linear-gradient(90deg, #7c3aed, #ec4899);"></div>
+          </div>
+        </div>
+
+        <div id="onb-step-1" class="onb-step fade-in">
+          <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">How will you use NexConnect?</h2>
+          <p class="text-gray-500 mb-8">Choose the option that describes you best.</p>
+          <div class="grid sm:grid-cols-2 gap-4">
+            <button onclick="app.selectRole('influencer')" class="p-6 border-2 border-gray-200 dark:border-gray-700 hover:border-brand-500 dark:hover:border-brand-400 rounded-2xl text-left transition-all group cursor-pointer hover:shadow-lg">
+              <div class="w-14 h-14 bg-brand-100 dark:bg-brand-800/30 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                <i class="fa-solid fa-video text-brand-600 dark:text-brand-400 text-2xl"></i>
+              </div>
+              <h3 class="font-bold text-lg mb-1">Content Creator</h3>
+              <p class="text-sm text-gray-500 leading-relaxed">Promote products, share links, and earn commissions on every sale.</p>
+            </button>
+            <button onclick="app.selectRole('normal_user')" class="p-6 border-2 border-gray-200 dark:border-gray-700 hover:border-pink-500 dark:hover:border-pink-400 rounded-2xl text-left transition-all group cursor-pointer hover:shadow-lg">
+              <div class="w-14 h-14 bg-pink-100 dark:bg-pink-800/30 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                <i class="fa-solid fa-bag-shopping text-pink-500 text-2xl"></i>
+              </div>
+              <h3 class="font-bold text-lg mb-1">Normal User / Buyer</h3>
+              <p class="text-sm text-gray-500 leading-relaxed">Discover trending products and shop through creator recommendations.</p>
+            </button>
+          </div>
+        </div>
+
+        <div id="onb-step-2" class="onb-step section-hidden fade-in">
+          <h2 class="text-2xl font-extrabold mb-2">Complete your profile</h2>
+          <p class="text-gray-500 mb-6">Help us personalize your experience.</p>
+          <form onsubmit="app.finishOnboarding(event)" class="space-y-4">
+            <div id="creator-fields" class="space-y-4">
+              <div>
+                <label class="block text-sm font-semibold mb-1.5">YouTube Channel Link</label>
+                <input type="url" id="onb-youtube" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none" placeholder="https://youtube.com/@channel">
+              </div>
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-sm font-semibold mb-1.5">Instagram</label>
+                  <input type="text" id="onb-instagram" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none" placeholder="@username">
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold mb-1.5">TikTok</label>
+                  <input type="text" id="onb-tiktok" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none" placeholder="@username">
+                </div>
+              </div>
+              <div>
+                <label class="block text-sm font-semibold mb-1.5">Follower Count (approx)</label>
+                <input type="number" id="onb-followers" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none" placeholder="5000">
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold mb-1.5">Display Name</label>
+              <input type="text" id="onb-name" required class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none" placeholder="Your name">
+            </div>
+            <button type="submit" class="btn-primary w-full py-3.5 rounded-xl font-bold text-base cursor-pointer transition-all mt-2" style="min-height:52px;">Continue <i class="fa-solid fa-arrow-right ml-2"></i></button>
+          </form>
+        </div>
+
+        <div id="onb-step-3" class="onb-step section-hidden text-center py-8 fade-in">
+          <div class="w-24 h-24 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center mx-auto mb-6">
+            <i class="fa-solid fa-check text-green-600 text-4xl"></i>
+          </div>
+          <h2 class="text-2xl font-extrabold mb-2" id="onb-welcome-title">You're all set!</h2>
+          <p class="text-gray-500 mb-8 max-w-md mx-auto" id="onb-welcome-text">Start exploring products and generate your first tracked link.</p>
+          <button onclick="app.completeOnboarding()" class="btn-primary px-10 py-3.5 rounded-xl font-bold text-base cursor-pointer transition-all">
+            <i class="fa-solid fa-rocket mr-2"></i> Explore Products
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="main-app" class="section-hidden min-h-screen flex flex-col">
+
+    <!-- Top Nav -->
+    <nav class="sticky top-0 z-50 glass-bg border-b border-gray-200 dark:border-gray-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6">
+        <div class="flex items-center justify-between h-16">
+          <a href="#/" onclick="app.navigate('/'); return false;" class="flex items-center gap-2.5 shrink-0">
+            <div class="w-9 h-9 relative">
+              <img src="logo.png" alt="NexConnect" class="w-full h-full object-contain" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+              <div class="logo-fallback w-full h-full">
+                <svg viewBox="0 0 120 120" class="w-full h-full">
+                  <use href="#nc-logo"/>
+                </svg>
+              </div>
+            </div>
+            <span class="font-black text-lg gradient-text hidden sm:block">NexConnect</span>
+          </a>
+
+          <div class="hidden md:flex items-center gap-1">
+            <a href="#/" onclick="app.navigate('/'); return false;" data-nav="/" class="nav-link px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-gray-100 dark:hover:bg-gray-800">Home</a>
+            <a href="#/dashboard" onclick="app.navigate('/dashboard'); return false;" data-nav="/dashboard" class="nav-link px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-gray-100 dark:hover:bg-gray-800">Dashboard</a>
+            <a href="#/leaderboard" onclick="app.navigate('/leaderboard'); return false;" data-nav="/leaderboard" class="nav-link px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-gray-100 dark:hover:bg-gray-800">Leaderboard</a>
+            <a href="#/withdrawals" onclick="app.navigate('/withdrawals'); return false;" data-nav="/withdrawals" class="nav-link px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-gray-100 dark:hover:bg-gray-800">Withdraw</a>
+            <a href="#/support" onclick="app.navigate('/support'); return false;" data-nav="/support" class="nav-link px-3 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-gray-100 dark:hover:bg-gray-800">Support</a>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button onclick="app.toggleTheme()" class="w-9 h-9 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-center transition-colors cursor-pointer">
+              <i class="fa-solid fa-moon text-gray-600 dark:hidden"></i>
+              <i class="fa-solid fa-sun text-yellow-400 hidden dark:inline-block"></i>
+            </button>
+            <button onclick="app.navigate('/notifications')" class="relative w-9 h-9 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-center transition-colors cursor-pointer">
+              <i class="fa-regular fa-bell text-gray-600 dark:text-gray-400"></i>
+              <span id="notif-badge" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white dark:border-gray-900"></span>
+            </button>
+            <div class="relative ml-1">
+              <button onclick="app.toggleProfileMenu(event)" class="flex items-center gap-2 pl-2 pr-1 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer">
+                <img id="nav-avatar" src="https://ui-avatars.com/api/?name=User&background=7c3aed&color=fff&bold=true&size=64" class="w-8 h-8 rounded-full object-cover border-2 border-brand-200 dark:border-brand-800">
+                <span id="nav-name" class="hidden sm:block text-sm font-semibold max-w-[100px] truncate">User</span>
+                <i class="fa-solid fa-chevron-down text-[10px] text-gray-400 hidden sm:block"></i>
+              </button>
+              <div id="profile-menu" class="section-hidden absolute right-0 mt-2 w-64 bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-800 py-2 fade-in z-50">
+                <div class="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+                  <p class="text-sm font-bold truncate" id="menu-name">User</p>
+                  <p class="text-xs text-gray-500 truncate" id="menu-email">user@example.com</p>
+                  <span id="menu-role" class="inline-block mt-1.5 text-[10px] px-2.5 py-0.5 bg-brand-100 dark:bg-brand-800/30 text-brand-700 dark:text-brand-300 rounded-full font-bold">Creator</span>
+                </div>
+                <div class="py-1">
+                  <a href="#/profile" onclick="app.navigate('/profile'); app.closeProfileMenu(); return false;" class="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer"><i class="fa-regular fa-user w-4 text-gray-400"></i> Profile</a>
+                  <a href="#/bookmarks" onclick="app.navigate('/bookmarks'); app.closeProfileMenu(); return false;" class="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer"><i class="fa-regular fa-bookmark w-4 text-gray-400"></i> Bookmarks</a>
+                  <a href="#/referrals" onclick="app.navigate('/referrals'); app.closeProfileMenu(); return false;" class="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer"><i class="fa-solid fa-users w-4 text-gray-400"></i> Referrals</a>
+                </div>
+                <div class="border-t border-gray-100 dark:border-gray-800 pt-1">
+                  <button onclick="app.logout()" class="flex items-center gap-3 w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors cursor-pointer"><i class="fa-solid fa-arrow-right-from-bracket w-4"></i> Logout</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Mobile Bottom Nav -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 safe-bottom">
+      <div class="flex justify-around py-2 px-2" style="padding-bottom: max(8px, env(safe-area-inset-bottom));">
+        <a href="#/" onclick="app.navigate('/'); return false;" data-mobnav="/" class="mob-nav flex flex-col items-center gap-0.5 p-1.5 text-gray-400 text-[10px] font-medium transition-colors"><i class="fa-solid fa-house text-lg mb-0.5"></i>Home</a>
+        <a href="#/dashboard" onclick="app.navigate('/dashboard'); return false;" data-mobnav="/dashboard" class="mob-nav flex flex-col items-center gap-0.5 p-1.5 text-gray-400 text-[10px] font-medium transition-colors"><i class="fa-solid fa-chart-pie text-lg mb-0.5"></i>Dashboard</a>
+        <a href="#/leaderboard" onclick="app.navigate('/leaderboard'); return false;" data-mobnav="/leaderboard" class="mob-nav flex flex-col items-center gap-0.5 p-1.5 text-gray-400 text-[10px] font-medium transition-colors"><i class="fa-solid fa-trophy text-lg mb-0.5"></i>Ranking</a>
+        <a href="#/bookmarks" onclick="app.navigate('/bookmarks'); return false;" data-mobnav="/bookmarks" class="mob-nav flex flex-col items-center gap-0.5 p-1.5 text-gray-400 text-[10px] font-medium transition-colors"><i class="fa-regular fa-bookmark text-lg mb-0.5"></i>Saved</a>
+        <a href="#/profile" onclick="app.navigate('/profile'); return false;" data-mobnav="/profile" class="mob-nav flex flex-col items-center gap-0.5 p-1.5 text-gray-400 text-[10px] font-medium transition-colors"><i class="fa-regular fa-user text-lg mb-0.5"></i>Profile</a>
+      </div>
+    </div>
+
+    <!-- SVG Logo Definition -->
+    <svg class="section-hidden">
+      <defs>
+        <linearGradient id="ncN" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#1e1b4b"/>
+          <stop offset="55%" stop-color="#6d28d9"/>
+          <stop offset="100%" stop-color="#9333ea"/>
+        </linearGradient>
+        <linearGradient id="ncC" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#7c3aed"/>
+          <stop offset="60%" stop-color="#a855f7"/>
+          <stop offset="100%" stop-color="#ec4899"/>
+        </linearGradient>
+        <linearGradient id="ncDoc" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#7c3aed"/>
+          <stop offset="100%" stop-color="#ec4899"/>
+        </linearGradient>
+        <symbol id="nc-logo" viewBox="0 0 120 120">
+          <path d="M18 18 C18 14,22 14,25 16 L58 72 L58 22 C58 17,62 17,64 17 L76 17 C79 17,80 20,80 22 L80 100 C80 104,76 104,74 102 L40 46 L40 98 C40 102,36 102,34 102 L22 102 C19 102,18 99,18 97 Z" fill="url(#ncN)"/>
+          <path d="M62 18 C95 18,112 42,112 64 C112 90,88 108,64 108 C55 108,48 105,42 101" fill="none" stroke="url(#ncC)" stroke-width="14" stroke-linecap="round"/>
+          <g transform="translate(58, 42)">
+            <path d="M4 4 L30 4 L46 20 L46 68 L4 68 Z" fill="url(#ncDoc)" opacity="0.95"/>
+            <path d="M30 4 L30 20 L46 20" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+            <path d="M18 58 L25 65 L36 54" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="25" y1="48" x2="25" y2="65" stroke="white" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <circle cx="100" cy="48" r="5.5" fill="#ec4899"/>
+          <circle cx="115" cy="38" r="4" fill="#ec4899"/>
+          <circle cx="115" cy="60" r="4" fill="#ec4899"/>
+          <line x1="100" y1="48" x2="115" y2="38" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="100" y1="48" x2="115" y2="60" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round"/>
+        </symbol>
+      </defs>
+    </svg>
+
+    <!-- PAGE CONTENT -->
+    <main id="page-content" class="flex-1 w-full pb-24 md:pb-6">
+
+      <!-- HOME -->
+      <div id="page-home" class="page max-w-7xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <div id="hero-banner" class="rounded-2xl overflow-hidden mb-8 shadow-xl" style="background: linear-gradient(135deg, #1e1b4b 0%, #7c3aed 40%, #ec4899 100%);">
+          <div class="p-6 sm:p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 text-white">
+            <div class="flex-1">
+              <span class="inline-block px-3 py-1 bg-white/20 rounded-full text-xs font-bold mb-3 backdrop-blur-sm">🚀 Welcome to NexConnect</span>
+              <h2 id="hero-title" class="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-3 leading-tight">Start Earning<br>With Your Content</h2>
+              <p id="hero-subtitle" class="text-white/85 mb-5 max-w-lg text-sm sm:text-base leading-relaxed">Promote trending products to your audience and earn commission on every sale through your unique tracked links.</p>
+              <button onclick="app.scrollToProducts()" class="px-6 py-3 bg-white text-brand-600 rounded-xl font-bold hover:bg-gray-100 transition-all cursor-pointer shadow-lg">Browse Products <i class="fa-solid fa-arrow-down ml-2"></i></button>
+            </div>
+            <div class="text-7xl md:text-9xl opacity-70 hidden sm:block">
+              <i class="fa-solid fa-rocket"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 mb-6" id="products-section">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+            <input type="text" id="search-input" oninput="app.filterProducts()" placeholder="Search products..." class="w-full pl-11 pr-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white outline-none transition-all">
+          </div>
+          <select id="category-filter" onchange="app.filterProducts()" class="px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white outline-none cursor-pointer">
+            <option value="">All Categories</option>
+          </select>
+          <select id="tag-filter" onchange="app.filterProducts()" class="px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-white outline-none cursor-pointer">
+            <option value="">All Tags</option>
+          </select>
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto hide-scrollbar mb-6 pb-1" id="quick-tags"></div>
+
+        <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+        <div id="products-empty" class="section-hidden text-center py-20">
+          <div class="text-6xl mb-4">🔍</div>
+          <h3 class="text-xl font-bold mb-2">No products found</h3>
+          <p class="text-gray-500">Try adjusting your search or filters.</p>
+        </div>
+      </div>
+
+      <!-- PRODUCT DETAIL -->
+      <div id="page-product" class="page section-hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <button onclick="app.goBack()" class="mb-4 flex items-center gap-2 text-sm text-gray-500 hover:text-brand-600 transition-colors cursor-pointer font-medium"><i class="fa-solid fa-arrow-left"></i> Back to Products</button>
+        <div id="product-detail" class="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden"></div>
+        <div id="similar-products" class="mt-10">
+          <h3 class="text-xl font-bold mb-4">Similar Products</h3>
+          <div id="similar-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+        </div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div id="page-dashboard" class="page section-hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-3">
+          <div>
+            <h2 class="text-2xl font-extrabold">Creator Dashboard</h2>
+            <p class="text-gray-500 text-sm">Track your performance and earnings</p>
+          </div>
+          <span id="user-tier" class="px-4 py-2 rounded-full text-sm font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">🥉 Bronze</span>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-8">
+          <div class="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-800 card-hover">
+            <div class="text-gray-500 text-xs sm:text-sm mb-1">Total Clicks</div>
+            <div class="text-xl sm:text-2xl font-extrabold" id="dash-clicks">0</div>
+          </div>
+          <div class="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-800 card-hover">
+            <div class="text-gray-500 text-xs sm:text-sm mb-1">Total Sales</div>
+            <div class="text-xl sm:text-2xl font-extrabold" id="dash-sales">0</div>
+          </div>
+          <div class="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-800 card-hover">
+            <div class="text-gray-500 text-xs sm:text-sm mb-1">Total Earnings</div>
+            <div class="text-xl sm:text-2xl font-extrabold text-green-600" id="dash-earnings">₹0</div>
+          </div>
+          <div class="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-800 card-hover">
+            <div class="text-gray-500 text-xs sm:text-sm mb-1">Wallet</div>
+            <div class="text-xl sm:text-2xl font-extrabold text-brand-600" id="dash-balance">₹0</div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-5 mb-8">
+          <div class="lg:col-span-2 bg-white dark:bg-gray-900 p-5 sm:p-6 rounded-2xl border border-gray-200 dark:border-gray-800">
+            <h3 class="font-bold mb-4">Clicks (Last 7 Days)</h3>
+            <div class="h-48 sm:h-64 flex items-end justify-between gap-1 sm:gap-2" id="dash-chart"></div>
+            <div class="flex justify-between text-[10px] sm:text-xs text-gray-500 mt-2" id="dash-chart-labels"></div>
+          </div>
+          <div class="bg-white dark:bg-gray-900 p-5 sm:p-6 rounded-2xl border border-gray-200 dark:border-gray-800">
+            <h3 class="font-bold mb-4">Top Product</h3>
+            <div id="dash-top-product" class="text-center py-8 text-gray-400">
+              <i class="fa-solid fa-crown text-4xl mb-3 text-yellow-400"></i>
+              <p class="text-sm">Start promoting to see data</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div class="p-4 border-b border-gray-200 dark:border-gray-800"><h3 class="font-bold">Recent Activity</h3></div>
+          <div id="dash-activity" class="divide-y divide-gray-100 dark:divide-gray-800">
+            <div class="p-6 text-center text-gray-400 text-sm">No recent activity</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEADERBOARD -->
+      <div id="page-leaderboard" class="page section-hidden max-w-4xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <div class="text-center mb-8">
+          <h2 class="text-2xl font-extrabold">🏆 Creator Leaderboard</h2>
+          <p class="text-gray-500 text-sm">Top earners this month</p>
+        </div>
+        <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div class="grid grid-cols-12 gap-2 sm:gap-4 p-4 border-b border-gray-200 dark:border-gray-800 text-xs font-bold text-gray-500 uppercase tracking-wider">
+            <div class="col-span-2 text-center">#</div>
+            <div class="col-span-6">Creator</div>
+            <div class="col-span-4 text-right">Earnings</div>
+          </div>
+          <div id="leaderboard-list" class="divide-y divide-gray-100 dark:divide-gray-800">
+            <div class="p-6 text-center text-gray-400 text-sm">No data yet</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WITHDRAWALS -->
+      <div id="page-withdrawals" class="page section-hidden max-w-6xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <h2 class="text-2xl font-extrabold mb-6">Withdraw Earnings</h2>
+        <div class="grid lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-1 space-y-5">
+            <div class="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800">
+              <div class="text-gray-500 text-sm mb-1">Available Balance</div>
+              <div class="text-3xl font-extrabold text-brand-600 mb-2" id="wd-balance">₹0</div>
+              <div class="text-xs text-gray-400">Min withdrawal: <span id="wd-min" class="font-semibold">₹100</span></div>
+            </div>
+            <div class="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800">
+              <h3 class="font-bold mb-4">Request Withdrawal</h3>
+              <form onsubmit="app.submitWithdrawal(event)" class="space-y-4">
+                <div>
+                  <label class="block text-sm font-semibold mb-1.5">Amount (₹)</label>
+                  <input type="number" id="wd-amount" required min="1" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none">
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold mb-1.5">Method</label>
+                  <select id="wd-method" onchange="app.toggleWithdrawFields()" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none cursor-pointer">
+                    <option value="upi">UPI</option>
+                    <option value="bank">Bank Transfer</option>
+                  </select>
+                </div>
+                <div id="wd-upi-field">
+                  <label class="block text-sm font-semibold mb-1.5">UPI ID</label>
+                  <input type="text" id="wd-upi" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none" placeholder="name@upi">
+                </div>
+                <div id="wd-bank-fields" class="section-hidden space-y-3">
+                  <div>
+                    <label class="block text-sm font-semibold mb-1.5">Account Holder Name</label>
+                    <input type="text" id="wd-acc-name" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-semibold mb-1.5">Account Number</label>
+                    <input type="text" id="wd-acc-number" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-semibold mb-1.5">IFSC Code</label>
+                    <input type="text" id="wd-ifsc" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none">
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary w-full py-3.5 rounded-xl font-bold cursor-pointer transition-all" style="min-height:48px;">Submit Request</button>
+              </form>
+            </div>
+          </div>
+          <div class="lg:col-span-2 bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden self-start">
+            <div class="p-4 border-b border-gray-200 dark:border-gray-800"><h3 class="font-bold">Withdrawal History</h3></div>
+            <div id="wd-history" class="divide-y divide-gray-100 dark:divide-gray-800">
+              <div class="p-6 text-center text-gray-400 text-sm">No withdrawal requests yet</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REFERRALS -->
+      <div id="page-referrals" class="page section-hidden max-w-5xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <h2 class="text-2xl font-extrabold mb-2">Referral Program</h2>
+        <p class="text-gray-500 mb-6 text-sm">Invite friends and earn 5% of every sale they make — forever.</p>
+
+        <div class="rounded-2xl p-6 sm:p-8 text-white mb-8 shadow-2xl" style="background: linear-gradient(135deg, #1e1b4b 0%, #7c3aed 50%, #ec4899 100%);">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+            <div>
+              <p class="text-white/75 text-sm font-medium mb-1">Your Referral Code</p>
+              <div class="flex items-center gap-3">
+                <code id="ref-code" class="text-2xl sm:text-3xl font-extrabold bg-white/20 px-5 py-2 rounded-xl backdrop-blur-sm">—</code>
+                <button onclick="app.copyText(document.getElementById('ref-code').innerText, 'Code copied!')" class="w-11 h-11 bg-white/20 hover:bg-white/30 rounded-xl flex items-center justify-center transition-colors cursor-pointer backdrop-blur-sm"><i class="fa-regular fa-copy"></i></button>
+              </div>
+            </div>
+            <div class="text-left sm:text-right">
+              <p class="text-white/75 text-sm font-medium mb-1">Referral Earnings</p>
+              <div class="text-3xl font-extrabold" id="ref-earnings">₹0</div>
+            </div>
+          </div>
+          <div class="mt-6 pt-6 border-t border-white/20">
+            <p class="text-sm text-white/75 mb-2 font-medium">Share your referral link</p>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" id="ref-link" readonly class="flex-1 px-4 py-3 rounded-xl bg-white/15 border border-white/20 text-white placeholder-white/40 outline-none text-sm backdrop-blur-sm">
+              <div class="flex gap-2">
+                <button onclick="app.copyText(document.getElementById('ref-link').value, 'Link copied!')" class="px-4 py-3 bg-white/20 hover:bg-white/30 rounded-xl font-medium cursor-pointer backdrop-blur-sm"><i class="fa-regular fa-copy"></i></button>
+                <button onclick="app.shareReferral('whatsapp')" class="px-4 py-3 bg-green-500 hover:bg-green-600 rounded-xl font-medium cursor-pointer"><i class="fa-brands fa-whatsapp"></i></button>
+                <button onclick="app.shareReferral('telegram')" class="px-4 py-3 bg-sky-500 hover:bg-sky-600 rounded-xl font-medium cursor-pointer"><i class="fa-brands fa-telegram"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-8">
+          <div class="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-800 text-center">
+            <div class="text-xl sm:text-2xl font-extrabold" id="ref-count">0</div>
+            <div class="text-[10px] sm:text-sm text-gray-500">Total Referrals</div>
+          </div>
+          <div class="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-800 text-center">
+            <div class="text-xl sm:text-2xl font-extrabold" id="ref-active">0</div>
+            <div class="text-[10px] sm:text-sm text-gray-500">Active</div>
+          </div>
+          <div class="bg-white dark:bg-gray-900 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-800 text-center">
+            <div class="text-xl sm:text-2xl font-extrabold" id="ref-total-sales">₹0</div>
+            <div class="text-[10px] sm:text-sm text-gray-500">From Referrals</div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div class="p-4 border-b border-gray-200 dark:border-gray-800"><h3 class="font-bold">Your Referrals</h3></div>
+          <div id="ref-list" class="divide-y divide-gray-100 dark:divide-gray-800">
+            <div class="p-6 text-center text-gray-400 text-sm">No referrals yet. Share your code!</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUPPORT -->
+      <div id="page-support" class="page section-hidden max-w-3xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <h2 class="text-2xl font-extrabold mb-2">Customer Support</h2>
+        <p class="text-gray-500 mb-6 text-sm">Send us a message and we'll get back to you.</p>
+
+        <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden flex flex-col" style="height: min(600px, calc(100vh - 200px));">
+          <div class="p-4 border-b border-gray-200 dark:border-gray-800 flex items-center justify-between shrink-0">
+            <div>
+              <h3 class="font-bold text-sm">Support Chat</h3>
+              <p class="text-xs text-gray-500">Email: <a id="support-email" href="mailto:support@nexconnect.com" class="text-brand-600 hover:underline">support@nexconnect.com</a></p>
+            </div>
+            <span class="text-[10px] px-2.5 py-1 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300 rounded-full font-bold">Online</span>
+          </div>
+          <div id="support-messages" class="flex-1 overflow-y-auto p-4 space-y-3">
+            <div class="text-center py-10">
+              <div class="w-16 h-16 bg-brand-100 dark:bg-brand-800/30 rounded-full flex items-center justify-center mx-auto mb-3"><i class="fa-solid fa-headset text-brand-600 dark:text-brand-400 text-2xl"></i></div>
+              <h4 class="font-bold text-sm">How can we help?</h4>
+              <p class="text-xs text-gray-500">Start a conversation with our support team.</p>
+            </div>
+          </div>
+          <form onsubmit="app.sendSupportMessage(event)" class="p-3 sm:p-4 border-t border-gray-200 dark:border-gray-800 flex gap-2 shrink-0">
+            <input type="text" id="support-input" required class="flex-1 px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none text-sm" placeholder="Type your message...">
+            <button type="submit" class="btn-primary px-5 py-3 rounded-xl font-semibold cursor-pointer transition-all"><i class="fa-solid fa-paper-plane"></i></button>
+          </form>
+        </div>
+      </div>
+
+      <!-- BOOKMARKS -->
+      <div id="page-bookmarks" class="page section-hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <h2 class="text-2xl font-extrabold mb-6">Bookmarked Products</h2>
+        <div id="bookmarks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+        <div id="bookmarks-empty" class="text-center py-20">
+          <div class="text-6xl mb-4">🔖</div>
+          <h3 class="text-xl font-bold mb-2">No bookmarks yet</h3>
+          <p class="text-gray-500 mb-5 text-sm">Save products you want to promote later.</p>
+          <button onclick="app.navigate('/')" class="btn-primary px-6 py-3 rounded-xl font-semibold cursor-pointer transition-all">Browse Products</button>
+        </div>
+      </div>
+
+      <!-- NOTIFICATIONS -->
+      <div id="page-notifications" class="page section-hidden max-w-3xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <h2 class="text-2xl font-extrabold mb-6">Notifications</h2>
+        <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div id="notifications-list" class="divide-y divide-gray-100 dark:divide-gray-800">
+            <div class="p-6 text-center text-gray-400 text-sm">No notifications yet</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROFILE -->
+      <div id="page-profile" class="page section-hidden max-w-5xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <div class="grid lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-1">
+            <div class="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 text-center">
+              <img id="profile-avatar" src="https://ui-avatars.com/api/?name=User&background=7c3aed&color=fff&bold=true&size=128" class="w-24 h-24 rounded-full object-cover mx-auto mb-4 border-4 border-brand-100 dark:border-brand-800">
+              <h3 id="profile-name" class="text-xl font-extrabold">User</h3>
+              <p id="profile-email" class="text-sm text-gray-500 mb-2">user@example.com</p>
+              <span id="profile-role" class="inline-block px-3 py-1 bg-brand-100 dark:bg-brand-800/30 text-brand-700 dark:text-brand-300 rounded-full text-xs font-bold">Creator</span>
+              <div class="mt-6 grid grid-cols-2 gap-3 text-left">
+                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-xl">
+                  <div class="text-[10px] text-gray-500 font-medium">Balance</div>
+                  <div class="font-bold text-brand-600" id="profile-balance">₹0</div>
+                </div>
+                <div class="bg-gray-50 dark:bg-gray-800 p-3 rounded-xl">
+                  <div class="text-[10px] text-gray-500 font-medium">Clicks</div>
+                  <div class="font-bold" id="profile-clicks">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-2">
+            <div class="bg-white dark:bg-gray-900 p-6 rounded-2xl border border-gray-200 dark:border-gray-800">
+              <h3 class="font-bold mb-4">Edit Profile</h3>
+              <form onsubmit="app.updateProfile(event)" class="space-y-4">
+                <div>
+                  <label class="block text-sm font-semibold mb-1.5">Display Name</label>
+                  <input type="text" id="edit-name" required class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none">
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-semibold mb-1.5">YouTube</label>
+                    <input type="url" id="edit-youtube" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-semibold mb-1.5">Instagram</label>
+                    <input type="text" id="edit-instagram" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none">
+                  </div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-semibold mb-1.5">TikTok</label>
+                    <input type="text" id="edit-tiktok" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-semibold mb-1.5">Follower Count</label>
+                    <input type="number" id="edit-followers" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white outline-none">
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary px-8 py-3 rounded-xl font-bold cursor-pointer transition-all">Save Changes</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TERMS -->
+      <div id="page-terms" class="page section-hidden max-w-3xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <div class="bg-white dark:bg-gray-900 p-6 sm:p-8 rounded-2xl border border-gray-200 dark:border-gray-800">
+          <h2 class="text-2xl font-extrabold mb-6">Terms & Conditions</h2>
+          <div id="terms-content" class="text-gray-600 dark:text-gray-400 leading-relaxed text-sm space-y-4">
+            <p>Terms & Conditions content is managed by the admin. Please check back later.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRIVACY -->
+      <div id="page-privacy" class="page section-hidden max-w-3xl mx-auto px-4 sm:px-6 py-6 fade-in">
+        <div class="bg-white dark:bg-gray-900 p-6 sm:p-8 rounded-2xl border border-gray-200 dark:border-gray-800">
+          <h2 class="text-2xl font-extrabold mb-6">Privacy Policy</h2>
+          <div id="privacy-content" class="text-gray-600 dark:text-gray-400 leading-relaxed text-sm space-y-4">
+            <p>Privacy Policy content is managed by the admin. Please check back later.</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="hidden md:block bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 mt-auto">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7">
+              <svg viewBox="0 0 120 120" class="w-full h-full">
+                <use href="#nc-logo"/>
+              </svg>
+            </div>
+            <span class="font-bold text-sm">NexConnect</span>
+          </div>
+          <div class="flex gap-6 text-sm text-gray-500">
+            <a href="#/terms" onclick="app.navigate('/terms'); return false;" class="hover:text-brand-600 transition-colors">Terms</a>
+            <a href="#/privacy" onclick="app.navigate('/privacy'); return false;" class="hover:text-brand-600 transition-colors">Privacy</a>
+            <a href="#/support" onclick="app.navigate('/support'); return false;" class="hover:text-brand-600 transition-colors">Support</a>
+          </div>
+          <p class="text-xs text-gray-400">© 2026 NexConnect. All rights reserved.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- LINK MODAL -->
+  <div id="link-modal" class="section-hidden fixed inset-0 z-[80] bg-black/60 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl p-6 w-full max-w-md fade-in border border-gray-200 dark:border-gray-800">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-lg">Your Tracked Link</h3>
+        <button onclick="app.closeLinkModal()" class="w-9 h-9 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-sm text-gray-500 mb-4">Share this link. Clicks & sales will be tracked to your account.</p>
+      <div class="flex gap-2 mb-4">
+        <input type="text" id="link-modal-url" readonly class="flex-1 px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-sm text-gray-900 dark:text-white outline-none min-w-0">
+        <button onclick="app.copyModalLink()" class="btn-primary px-5 py-3 rounded-xl font-semibold cursor-pointer transition-all shrink-0"><i class="fa-regular fa-copy"></i></button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button onclick="app.shareModalLink('whatsapp')" class="py-3 bg-green-500 hover:bg-green-600 text-white rounded-xl font-semibold text-sm cursor-pointer transition-colors"><i class="fa-brands fa-whatsapp mr-1"></i> WA</button>
+        <button onclick="app.shareModalLink('telegram')" class="py-3 bg-sky-500 hover:bg-sky-600 text-white rounded-xl font-semibold text-sm cursor-pointer transition-colors"><i class="fa-brands fa-telegram mr-1"></i> TG</button>
+        <button onclick="app.shareModalLink('instagram')" class="py-3 text-white rounded-xl font-semibold text-sm cursor-pointer transition-colors" style="background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);"><i class="fa-brands fa-instagram mr-1"></i> IG</button>
+      </div>
+      <div id="promo-toolkit" class="section-hidden border-t border-gray-200 dark:border-gray-800 pt-4">
+        <h4 class="font-bold text-sm mb-3">📋 Promotional Toolkit</h4>
+        <div class="space-y-2">
+          <div class="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl text-sm">
+            <span class="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Caption</span>
+            <p id="promo-caption" class="mt-1 text-gray-700 dark:text-gray-300"></p>
+            <button onclick="app.copyText(document.getElementById('promo-caption').innerText, 'Caption copied!')" class="text-xs text-brand-600 hover:underline mt-2 cursor-pointer font-medium">Copy caption</button>
+          </div>
+          <div class="p-3 bg-gray-50 dark:bg-gray-800 rounded-xl text-sm">
+            <span class="text-[10px] text-gray-500 uppercase font-bold tracking-wider">Hashtags</span>
+            <p id="promo-hashtags" class="mt-1 text-brand-600"></p>
+            <button onclick="app.copyText(document.getElementById('promo-hashtags').innerText, 'Hashtags copied!')" class="text-xs text-brand-600 hover:underline mt-2 cursor-pointer font-medium">Copy hashtags</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT -->
+  <script>
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = {
+      user: null,
+      profile: null,
+      products: [],
+      categories: new Set(),
+      tags: new Set(),
+      bookmarks: new Set(),
+      currentPage: '/',
+      authMode: 'login',
+      selectedRole: 'influencer',
+      withdrawalMin: 100,
+      supportEmail: 'support@nexconnect.com',
+      firebaseReady: false,
+      auth: null,
+      db: null,
+      unsubscribers: [],
+
+      init() {
+        this.checkShortLink();
+        this.loadTheme();
+
+        const isPlaceholder = !FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey.includes('YOUR_');
+        if (typeof firebase !== 'undefined' && !isPlaceholder) {
+          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+          this.auth = firebase.auth();
+          this.db = firebase.firestore();
+          this.firebaseReady = true;
+
+          this.auth.onAuthStateChanged(async (user) => {
+            if (user) {
+              this.user = user;
+              try {
+                await this.loadProfile();
+                if (!this.profile.onboardingComplete) {
+                  this.showOnboarding();
+                } else {
+                  this.showMainApp();
+                }
+              } catch (err) {
+                console.error(err);
+                this.toast('Failed to load profile', 'error');
+              }
+            } else {
+              this.user = null;
+              this.profile = null;
+              this.showAuth();
+            }
+          });
+        } else {
+          this.firebaseReady = false;
+          document.getElementById('firebase-notice').classList.remove('section-hidden');
+          this.showAuth();
+        }
+
+        window.addEventListener('hashchange', () => this.handleRoute());
+      },
+
+      checkShortLink() {
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get('go');
+        if (!code) return;
+        const layer = document.getElementById('redirect-layer');
+        layer.classList.remove('section-hidden');
+        layer.style.display = 'flex';
+
+        if (!this.firebaseReady) { this.showRedirectError(); return; }
+
+        this.db.collection('shortLinks').where('code', '==', code).limit(1).get()
+          .then(async snap => {
+            if (snap.empty) { this.showRedirectError(); return; }
+            const link = snap.docs[0].data();
+            await this.db.collection('clicks').add({
+              userId: link.userId, productId: link.productId, code,
+              timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+              userAgent: navigator.userAgent
+            });
+            await this.db.collection('users').doc(link.userId).update({ totalClicks: firebase.firestore.FieldValue.increment(1) });
+            window.location.href = link.url;
+          })
+          .catch(() => this.showRedirectError());
+      },
+
+      showRedirectError() {
+        document.getElementById('redirect-layer').innerHTML =
+          '<div class="text-center p-6"><div class="text-5xl mb-4">😕</div><h2 class="text-xl font-bold">Link not found</h2><p class="text-gray-500 mt-2 text-sm">This link may have expired or is invalid.</p><a href="' + window.location.pathname + '" class="inline-block mt-4 px-6 py-2.5 btn-primary rounded-xl font-semibold text-sm">Go Home</a></div>';
+      },
+
+      loadTheme() {
+        const saved = localStorage.getItem('nc-theme');
+        const dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+      },
+      toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('nc-theme', isDark ? 'dark' : 'light');
+      },
+
+      showAuth() {
+        this.hideAll();
+        document.getElementById('auth-section').style.display = 'flex';
+        this.setAuthMode('login');
+      },
+      showOnboarding() {
+        this.hideAll();
+        document.getElementById('onboarding-section').classList.remove('section-hidden');
+        document.getElementById('onboarding-section').style.display = 'flex';
+        this.setOnboardingStep(1);
+      },
+      showMainApp() {
+        this.hideAll();
+        document.getElementById('main-app').classList.remove('section-hidden');
+        document.getElementById('main-app').style.display = 'flex';
+        this.updateNavProfile();
+        this.startListeners();
+        this.handleRoute();
+      },
+      hideAll() {
+        document.getElementById('auth-section').style.display = 'none';
+        document.getElementById('onboarding-section').classList.add('section-hidden');
+        document.getElementById('onboarding-section').style.display = '';
+        document.getElementById('main-app').classList.add('section-hidden');
+        document.getElementById('main-app').style.display = '';
+      },
+
+      setAuthMode(mode) {
+        this.authMode = mode;
+        const active = 'bg-white dark:bg-gray-700 shadow-sm text-brand-600 dark:text-white';
+        const inactive = 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300';
+        document.getElementById('tab-login').className = 'flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all duration-200 cursor-pointer ' + (mode === 'login' ? active : inactive);
+        document.getElementById('tab-register').className = 'flex-1 py-2.5 text-sm font-semibold rounded-lg transition-all duration-200 cursor-pointer ' + (mode === 'register' ? active : inactive);
+
+        if (mode === 'register') {
+          document.getElementById('name-field').classList.remove('section-hidden');
+          document.getElementById('referral-field').classList.remove('section-hidden');
+        } else {
+          document.getElementById('name-field').classList.add('section-hidden');
+          document.getElementById('referral-field').classList.add('section-hidden');
+        }
+        document.getElementById('auth-submit').innerHTML = mode === 'login'
+          ? '<span>Login</span><i class="fa-solid fa-arrow-right ml-2"></i>'
+          : '<span>Create Account</span><i class="fa-solid fa-user-plus ml-2"></i>';
+      },
+
+      async handleAuth(e) {
+        e.preventDefault();
+        if (!this.firebaseReady) {
+          this.toast('Firebase is not configured. Please add your config first.', 'error');
+          return;
+        }
+        const email = document.getElementById('auth-email').value.trim();
+        const password = document.getElementById('auth-password').value;
+        const name = document.getElementById('auth-name')?.value?.trim() || '';
+        const referral = document.getElementById('auth-referral')?.value?.trim()?.toUpperCase() || '';
+        const btn = document.getElementById('auth-submit');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-lg"></i>';
+
+        try {
+          if (this.authMode === 'login') {
+            await this.auth.signInWithEmailAndPassword(email, password);
+          } else {
+            const cred = await this.auth.createUserWithEmailAndPassword(email, password);
+            await this.createUserProfile(cred.user.uid, email, name || email.split('@')[0], referral);
+          }
+        } catch (err) {
+          this.toast(err.message, 'error');
+          btn.disabled = false;
+          this.resetAuthBtn();
+        }
+      },
+
+      resetAuthBtn() {
+        const btn = document.getElementById('auth-submit');
+        btn.disabled = false;
+        btn.innerHTML = this.authMode === 'login'
+          ? '<span>Login</span><i class="fa-solid fa-arrow-right ml-2"></i>'
+          : '<span>Create Account</span><i class="fa-solid fa-user-plus ml-2"></i>';
+      },
+
+      async signInWithGoogle() {
+        if (!this.firebaseReady) { this.toast('Firebase not configured', 'error'); return; }
+        try {
+          const result = await this.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+          const doc = await this.db.collection('users').doc(result.user.uid).get();
+          if (!doc.exists) await this.createUserProfile(result.user.uid, result.user.email, result.user.displayName || 'User', '');
+        } catch (err) {
+          this.toast(err.message, 'error');
+        }
+      },
+
+      async createUserProfile(uid, email, name, referralCode) {
+        const adminsSnap = await this.db.collection('users').where('role', '==', 'admin').limit(3).get();
+        const isAdmin = adminsSnap.size < 3;
+        const genCode = 'REF' + Math.random().toString(36).substr(2, 6).toUpperCase();
+        let referredBy = null;
+        if (referralCode) {
+          const refSnap = await this.db.collection('users').where('referralCode', '==', referralCode).limit(1).get();
+          if (!refSnap.empty) referredBy = refSnap.docs[0].id;
+        }
+        await this.db.collection('users').doc(uid).set({
+          uid, email, name,
+          role: isAdmin ? 'admin' : 'normal_user',
+          referralCode: genCode, referredBy,
+          balance: 0, totalEarnings: 0, totalClicks: 0, totalSales: 0, referralEarnings: 0,
+          tier: 'Bronze', onboardingComplete: false, socialLinks: {},
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      },
+
+      async loadProfile() {
+        const doc = await this.db.collection('users').doc(this.user.uid).get();
+        if (doc.exists) {
+          this.profile = doc.data();
+        } else {
+          await this.createUserProfile(this.user.uid, this.user.email, this.user.displayName || 'User', '');
+          const newDoc = await this.db.collection('users').doc(this.user.uid).get();
+          this.profile = newDoc.data();
+        }
+      },
+
+      setOnboardingStep(step) {
+        document.querySelectorAll('.onb-step').forEach(el => { el.classList.add('section-hidden'); el.style.display = ''; });
+        const target = document.getElementById('onb-step-' + step);
+        target.classList.remove('section-hidden');
+        target.style.display = '';
+        document.getElementById('onb-step-num').innerText = step;
+        document.getElementById('onb-step-label').innerText = ['Choose Role', 'Complete Profile', 'Ready!'][step - 1];
+        document.getElementById('onb-progress').style.width = (step * 33.33) + '%';
+      },
+      selectRole(role) {
+        this.selectedRole = role;
+        document.getElementById('creator-fields').style.display = role === 'normal_user' ? 'none' : '';
+        this.setOnboardingStep(2);
+      },
+      async finishOnboarding(e) {
+        e.preventDefault();
+        const name = document.getElementById('onb-name').value.trim();
+        if (!name) { this.toast('Please enter your name', 'error'); return; }
+        const updates = {
+          name, role: this.selectedRole,
+          socialLinks: {
+            youtube: document.getElementById('onb-youtube').value.trim(),
+            instagram: document.getElementById('onb-instagram').value.trim(),
+            tiktok: document.getElementById('onb-tiktok').value.trim(),
+          },
+          followerCount: parseInt(document.getElementById('onb-followers').value) || 0,
+        };
+        await this.db.collection('users').doc(this.user.uid).update(updates);
+        Object.assign(this.profile, updates);
+        document.getElementById('onb-welcome-title').innerText = 'Welcome, ' + name + '!';
+        document.getElementById('onb-welcome-text').innerText =
+          this.selectedRole === 'influencer'
+            ? 'Start exploring products and generate your first tracked affiliate link.'
+            : 'Discover trending products recommended by top creators.';
+        this.setOnboardingStep(3);
+      },
+      async completeOnboarding() {
+        await this.db.collection('users').doc(this.user.uid).update({ onboardingComplete: true });
+        this.profile.onboardingComplete = true;
+        this.showMainApp();
+      },
+
+      logout() {
+        if (this.firebaseReady) this.auth.signOut();
+        this.user = null;
+        this.profile = null;
+        this.products = [];
+        this.bookmarks.clear();
+        this.unsubscribers.forEach(u => u());
+        this.unsubscribers = [];
+        this.closeProfileMenu();
+        this.showAuth();
+      },
+
+      navigate(path) { window.location.hash = '#' + path; },
+      goBack() { history.back(); },
+
+      handleRoute() {
+        if (!this.profile?.onboardingComplete) return;
+        let hash = window.location.hash.slice(1) || '/';
+        this.currentPage = hash;
+
+        document.querySelectorAll('.page').forEach(el => el.classList.add('section-hidden'));
+        document.querySelectorAll('.nav-link').forEach(el => el.classList.toggle('nav-active', el.dataset.nav === hash));
+        document.querySelectorAll('.mob-nav').forEach(el => {
+          const active = el.dataset.mobnav === hash;
+          el.classList.toggle('mob-nav-active', active);
+          el.classList.toggle('text-gray-400', !active);
+        });
+
+        const show = (id) => {
+          const el = document.getElementById(id);
+          el.classList.remove('section-hidden');
+          el.style.display = '';
+        };
+
+        if (hash === '/' || hash === '') { show('page-home'); this.loadProducts(); }
+        else if (hash.startsWith('/product/')) { show('page-product'); this.loadProductDetail(hash.split('/')[2]); }
+        else if (hash === '/dashboard') { show('page-dashboard'); this.loadDashboard(); }
+        else if (hash === '/leaderboard') { show('page-leaderboard'); this.loadLeaderboard(); }
+        else if (hash === '/withdrawals') { show('page-withdrawals'); this.loadWithdrawals(); }
+        else if (hash === '/referrals') { show('page-referrals'); this.loadReferrals(); }
+        else if (hash === '/support') { show('page-support'); this.loadSupport(); }
+        else if (hash === '/bookmarks') { show('page-bookmarks'); this.loadBookmarks(); }
+        else if (hash === '/notifications') { show('page-notifications'); this.loadNotifications(); }
+        else if (hash === '/profile') { show('page-profile'); this.loadProfilePage(); }
+        else if (hash === '/terms') { show('page-terms'); this.loadLegal('terms', 'terms-content'); }
+        else if (hash === '/privacy') { show('page-privacy'); this.loadLegal('privacy', 'privacy-content'); }
+        else { this.navigate('/'); return; }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      async loadProducts() {
+        if (this.products.length > 0) {
+          this.buildFilters();
+          this.renderProducts(this.products);
+          return;
+        }
+        try {
+          const snap = await this.db.collection('products').where('active', '==', true).orderBy('createdAt', 'desc').get();
+          this.products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          this.buildFilters();
+          this.renderProducts(this.products);
+        } catch (err) {
+          this.toast('Failed to load products', 'error');
+        }
+      },
+
+      buildFilters() {
+        this.categories.clear();
+        this.tags.clear();
+        this.products.forEach(p => {
+          if (p.category) this.categories.add(p.category);
+          (p.tags || []).forEach(t => this.tags.add(t));
+        });
+        const catSel = document.getElementById('category-filter');
+        catSel.innerHTML = '<option value="">All Categories</option>' + Array.from(this.categories).map(c => '<option value="' + c + '">' + c + '</option>').join('');
+        const tagSel = document.getElementById('tag-filter');
+        tagSel.innerHTML = '<option value="">All Tags</option>' + Array.from(this.tags).map(t => '<option value="' + t + '">' + t + '</option>').join('');
+
+        const icons = { 'High Chances of Viral': '🔥', 'Trending': '📈', 'Low Cost': '💸', 'High Profit': '💰', 'Fast Moving': '⚡', 'Niche Product': '🎯' };
+        document.getElementById('quick-tags').innerHTML = Array.from(this.tags).map(t =>
+          '<button onclick="app.setTagFilter(\'' + t + '\')" class="whitespace-nowrap px-4 py-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full text-sm font-medium hover:border-brand-500 hover:text-brand-600 dark:hover:text-brand-400 transition-colors cursor-pointer shrink-0">' + (icons[t] || '🏷️') + ' ' + t + '</button>'
+        ).join('');
+      },
+
+      setTagFilter(tag) {
+        document.getElementById('tag-filter').value = tag;
+        this.filterProducts();
+      },
+
+      filterProducts() {
+        const q = document.getElementById('search-input').value.toLowerCase();
+        const cat = document.getElementById('category-filter').value;
+        const tag = document.getElementById('tag-filter').value;
+        const filtered = this.products.filter(p => {
+          const txt = (p.title + ' ' + (p.category || '') + ' ' + (p.tags || []).join(' ')).toLowerCase();
+          return (!q || txt.includes(q)) && (!cat || p.category === cat) && (!tag || (p.tags || []).includes(tag));
+        });
+        this.renderProducts(filtered);
+      },
+
+      renderProducts(list) {
+        const grid = document.getElementById('products-grid');
+        const empty = document.getElementById('products-empty');
+        if (!list.length) {
+          grid.innerHTML = '';
+          empty.classList.remove('section-hidden'); empty.style.display = '';
+          return;
+        }
+        empty.classList.add('section-hidden');
+        grid.innerHTML = list.map(p => this.productCard(p)).join('');
+      },
+
+      productCard(p) {
+        const saved = this.bookmarks.has(p.id);
+        const profit = p.commission || Math.max(0, (p.realPrice || 0) - (p.salesPrice || 0));
+        const tagsHtml = (p.tags || []).slice(0, 2).map(t => {
+          const c = t === 'Trending' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : t === 'High Profit' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' : t === 'Low Cost' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300' : t === 'Fast Moving' ? 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300' : 'bg-brand-50 text-brand-700 dark:bg-brand-800/30 dark:text-brand-300';
+          return '<span class="tag-pill ' + c + '">' + t + '</span>';
+        }).join('');
+        return '<div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 overflow-hidden card-hover flex flex-col">' +
+          '<div class="relative aspect-[4/3] overflow-hidden bg-gray-100 dark:bg-gray-800">' +
+            '<img src="' + (p.imageUrl || 'https://via.placeholder.com/400x300?text=Product') + '" class="w-full h-full object-cover" loading="lazy" alt="' + p.title + '">' +
+            '<button onclick="app.toggleBookmark(\'' + p.id + '\')" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 dark:bg-black/50 flex items-center justify-center hover:scale-110 transition-transform cursor-pointer shadow-sm"><i class="' + (saved ? 'fa-solid text-red-500' : 'fa-regular text-gray-600') + ' fa-heart"></i></button>' +
+            '<div class="absolute bottom-3 left-3 flex gap-1.5 flex-wrap">' + tagsHtml + '</div>' +
+          '</div>' +
+          '<div class="p-4 flex flex-col flex-1">' +
+            '<h3 class="font-bold text-base mb-1 line-clamp-1">' + p.title + '</h3>' +
+            '<p class="text-xs text-gray-500 line-clamp-2 mb-3 flex-1">' + (p.description ? this.stripHtml(p.description).substring(0, 90) : '') + '</p>' +
+            '<div class="flex items-end justify-between mb-3">' +
+              '<div><div class="text-[10px] text-gray-400 line-through">₹' + (p.realPrice || 0) + '</div><div class="text-lg font-extrabold text-green-600">₹' + (p.salesPrice || 0) + '</div></div>' +
+              '<div class="text-right"><div class="text-[10px] text-gray-500">You earn</div><div class="font-extrabold text-brand-600">₹' + profit + '</div></div>' +
+            '</div>' +
+            '<div class="flex gap-2">' +
+              '<button onclick="app.openProduct(\'' + p.id + '\')" class="flex-1 py-2.5 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl text-sm font-semibold transition-colors cursor-pointer">Details</button>' +
+              '<button onclick="app.generateLink(\'' + p.id + '\')" class="flex-1 py-2.5 btn-primary rounded-xl text-sm font-semibold transition-all cursor-pointer">Get Link</button>' +
+            '</div>' +
+          '</div></div>';
+      },
+
+      openProduct(id) { this.navigate('/product/' + id); },
+
+      loadProductDetail(id) {
+        let p = this.products.find(x => x.id === id);
+        if (!p) { this.navigate('/'); return; }
+        const profit = p.commission || Math.max(0, (p.realPrice || 0) - (p.salesPrice || 0));
+        const saved = this.bookmarks.has(p.id);
+        const tagsHtml = (p.tags || []).map(t => '<span class="tag-pill bg-brand-50 text-brand-700 dark:bg-brand-800/30 dark:text-brand-300" style="font-size:12px;padding:5px 14px;">' + t + '</span>').join(' ');
+
+        document.getElementById('product-detail').innerHTML =
+          '<div class="grid md:grid-cols-2">' +
+            '<div class="aspect-square md:aspect-auto bg-gray-100 dark:bg-gray-800 overflow-hidden"><img src="' + (p.imageUrl || '') + '" class="w-full h-full object-cover" alt="' + p.title + '"></div>' +
+            '<div class="p-5 sm:p-6 md:p-8 flex flex-col">' +
+              '<div class="flex flex-wrap gap-2 mb-3">' + tagsHtml + '</div>' +
+              '<h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold mb-3 leading-tight">' + p.title + '</h1>' +
+              '<div class="text-gray-600 dark:text-gray-400 mb-6 text-sm leading-relaxed">' + (p.description || 'No description.') + '</div>' +
+              '<div class="grid grid-cols-3 gap-3 mb-6">' +
+                '<div class="p-3 sm:p-4 bg-gray-50 dark:bg-gray-800 rounded-xl text-center"><div class="text-[10px] text-gray-500 font-medium">MRP</div><div class="font-bold text-base sm:text-lg line-through text-gray-400">₹' + (p.realPrice || 0) + '</div></div>' +
+                '<div class="p-3 sm:p-4 bg-green-50 dark:bg-green-900/20 rounded-xl text-center"><div class="text-[10px] text-green-700 dark:text-green-300 font-medium">Price</div><div class="font-bold text-base sm:text-lg text-green-700 dark:text-green-300">₹' + (p.salesPrice || 0) + '</div></div>' +
+                '<div class="p-3 sm:p-4 bg-brand-50 dark:bg-brand-800/20 rounded-xl text-center"><div class="text-[10px] text-brand-700 dark:text-brand-300 font-medium">You Earn</div><div class="font-bold text-base sm:text-lg text-brand-700 dark:text-brand-300">₹' + profit + '</div></div>' +
+              '</div>' +
+              '<div class="mb-6 p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">' +
+                '<div class="text-sm font-bold mb-2">💰 Profit Calculator</div>' +
+                '<div class="flex items-center gap-4">' +
+                  '<input type="range" id="calc-slider" min="1" max="500" value="10" oninput="document.getElementById(\'calc-res\').innerText=\'₹\'+(this.value*' + profit + '); document.getElementById(\'calc-num\').innerText=this.value" class="flex-1 accent-[#7c3aed] cursor-pointer">' +
+                  '<div class="text-right shrink-0"><div class="text-xs text-gray-500"><span id="calc-num">10</span> sales</div><div id="calc-res" class="font-extrabold text-lg text-brand-600">₹' + (profit * 10) + '</div></div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex gap-3 mt-auto">' +
+                '<button onclick="app.generateLink(\'' + p.id + '\')" class="flex-1 py-3.5 btn-primary rounded-xl font-bold transition-all cursor-pointer text-sm sm:text-base"><i class="fa-solid fa-link mr-2"></i>Get Tracked Link</button>' +
+                '<button onclick="app.toggleBookmark(\'' + p.id + '\')" class="px-5 py-3.5 border-2 border-gray-200 dark:border-gray-700 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer"><i class="' + (saved ? 'fa-solid text-red-500' : 'fa-regular') + ' fa-heart text-xl"></i></button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+
+        const similar = this.products.filter(x => x.id !== p.id && (x.category === p.category || (x.tags || []).some(t => (p.tags || []).includes(t)))).slice(0, 4);
+        document.getElementById('similar-grid').innerHTML = similar.length
+          ? similar.map(x => this.productCard(x)).join('')
+          : '<p class="text-gray-400 col-span-full text-center text-sm py-6">No similar products found.</p>';
+      },
+
+      async generateLink(productId) {
+        const p = this.products.find(x => x.id === productId);
+        if (!p) return;
+        let code, url;
+        const existing = await this.db.collection('shortLinks').where('userId', '==', this.user.uid).where('productId', '==', productId).limit(1).get();
+        if (!existing.empty) {
+          code = existing.docs[0].data().code;
+        } else {
+          code = this.generateShortCode();
+          await this.db.collection('shortLinks').add({
+            code, userId: this.user.uid, productId, url: p.superLink || '#',
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        }
+        url = window.location.origin + window.location.pathname + '?go=' + code;
+        document.getElementById('link-modal-url').value = url;
+        document.getElementById('link-modal').classList.remove('section-hidden');
+        document.getElementById('link-modal').style.display = 'flex';
+
+        if (p.captions || p.hashtags) {
+          document.getElementById('promo-toolkit').classList.remove('section-hidden');
+          document.getElementById('promo-toolkit').style.display = '';
+          document.getElementById('promo-caption').innerText = p.captions || '';
+          document.getElementById('promo-hashtags').innerText = p.hashtags || '';
+        } else {
+          document.getElementById('promo-toolkit').classList.add('section-hidden');
+        }
+      },
+
+      generateShortCode() {
+        return Math.random().toString(36).substr(2, 7).toUpperCase();
+      },
+
+      closeLinkModal() {
+        document.getElementById('link-modal').classList.add('section-hidden');
+        document.getElementById('link-modal').style.display = '';
+      },
+
+      copyModalLink() {
+        this.copyText(document.getElementById('link-modal-url').value, 'Link copied to clipboard!');
+      },
+
+      shareModalLink(platform) {
+        const url = document.getElementById('link-modal-url').value;
+        const text = encodeURIComponent('Check this out! ' + url);
+        if (platform === 'whatsapp') window.open('https://wa.me/?text=' + text, '_blank');
+        else if (platform === 'telegram') window.open('https://t.me/share/url?url=' + encodeURIComponent(url), '_blank');
+        else if (platform === 'instagram') this.copyText(url, 'Link copied! Open Instagram to share.');
+      },
+
+      async toggleBookmark(productId) {
+        const key = this.user.uid + '_' + productId;
+        const ref = this.db.collection('bookmarks').doc(key);
+        if (this.bookmarks.has(productId)) {
+          this.bookmarks.delete(productId);
+          await ref.delete();
+          this.toast('Removed from bookmarks');
+        } else {
+          this.bookmarks.add(productId);
+          await ref.set({ userId: this.user.uid, productId, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+          this.toast('Saved to bookmarks!');
+        }
+        if (this.currentPage === '/') this.renderProducts(this.products);
+        if (this.currentPage === '/bookmarks') this.loadBookmarks();
+        if (this.currentPage.startsWith('/product/')) this.loadProductDetail(this.currentPage.split('/')[2]);
+      },
+
+      async loadBookmarks() {
+        try {
+          const snap = await this.db.collection('bookmarks').where('userId', '==', this.user.uid).get();
+          const ids = snap.docs.map(d => d.data().productId);
+          this.bookmarks = new Set(ids);
+          const grid = document.getElementById('bookmarks-grid');
+          const empty = document.getElementById('bookmarks-empty');
+          const saved = this.products.filter(p => this.bookmarks.has(p.id));
+          if (!saved.length) {
+            grid.innerHTML = '';
+            empty.classList.remove('section-hidden'); empty.style.display = '';
+          } else {
+            empty.classList.add('section-hidden');
+            grid.innerHTML = saved.map(p => this.productCard(p)).join('');
+          }
+        } catch (err) {
+          this.toast('Failed to load bookmarks', 'error');
+        }
+      },
+
+      async loadDashboard() {
+        const p = this.profile;
+        document.getElementById('dash-clicks').innerText = p.totalClicks || 0;
+        document.getElementById('dash-sales').innerText = p.totalSales || 0;
+        document.getElementById('dash-earnings').innerText = '₹' + (p.totalEarnings || 0);
+        document.getElementById('dash-balance').innerText = '₹' + (p.balance || 0);
+
+        const tier = p.tier || 'Bronze';
+        const tierEl = document.getElementById('user-tier');
+        tierEl.innerText = tier === 'Gold' ? '🥇 Gold' : tier === 'Silver' ? '🥈 Silver' : '🥉 Bronze';
+        tierEl.className = 'px-4 py-2 rounded-full text-sm font-bold ' +
+          (tier === 'Gold' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300' :
+           tier === 'Silver' ? 'bg-gray-200 text-gray-700 dark:bg-gray-600 dark:text-gray-200' :
+           'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300');
+
+        const labels = [];
+        const dayMap = {};
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(); d.setDate(d.getDate() - i);
+          const key = d.toLocaleDateString('en-US', { weekday: 'short' });
+          labels.push(key);
+          dayMap[key] = 0;
+        }
+        try {
+          const start = new Date(); start.setDate(start.getDate() - 6); start.setHours(0, 0, 0, 0);
+          const snap = await this.db.collection('clicks').where('userId', '==', this.user.uid).where('timestamp', '>=', start).get();
+          snap.docs.forEach(d => {
+            const ts = d.data().timestamp?.toDate();
+            if (ts) {
+              const key = ts.toLocaleDateString('en-US', { weekday: 'short' });
+              if (dayMap[key] !== undefined) dayMap[key]++;
+            }
+          });
+        } catch (err) { console.error(err); }
+
+        const values = labels.map(l => dayMap[l]);
+        const max = Math.max(...values, 1);
+        document.getElementById('dash-chart').innerHTML = values.map((v, i) =>
+          '<div class="flex-1 flex flex-col items-center justify-end group cursor-pointer">' +
+            '<div class="relative w-full max-w-[32px] rounded-t-lg transition-all" style="height:' + Math.max(4, (v / max) * 100) + '%; background: linear-gradient(to top, #7c3aed, #a855f7);">' +
+              '<span class="hidden group-hover:block absolute -top-7 left-1/2 -translate-x-1/2 text-[10px] bg-gray-900 text-white px-2 py-0.5 rounded-md whitespace-nowrap">' + v + ' clicks</span>' +
+            '</div>' +
+          '</div>'
+        ).join('');
+        document.getElementById('dash-chart-labels').innerHTML = labels.map(l => '<span class="text-center flex-1">' + l + '</span>').join('');
+
+        try {
+          const topSnap = await this.db.collection('clicks').where('userId', '==', this.user.uid).orderBy('timestamp', 'desc').limit(1).get();
+          if (!topSnap.empty) {
+            const pid = topSnap.docs[0].data().productId;
+            const pdoc = await this.db.collection('products').doc(pid).get();
+            if (pdoc.exists) {
+              const tp = pdoc.data();
+              document.getElementById('dash-top-product').innerHTML =
+                '<img src="' + tp.imageUrl + '" class="w-20 h-20 object-cover rounded-xl mx-auto mb-3 shadow">' +
+                '<h4 class="font-bold text-sm">' + tp.title + '</h4>' +
+                '<p class="text-xs text-gray-500 mt-1">' + (tp.category || '') + '</p>';
+            }
+          }
+        } catch (err) { console.error(err); }
+
+        try {
+          const actSnap = await this.db.collection('clicks').where('userId', '==', this.user.uid).orderBy('timestamp', 'desc').limit(5).get();
+          if (actSnap.empty) {
+            document.getElementById('dash-activity').innerHTML = '<div class="p-6 text-center text-gray-400 text-sm">No recent activity</div>';
+          } else {
+            const items = [];
+            for (const doc of actSnap.docs) {
+              const c = doc.data();
+              const pdoc = await this.db.collection('products').doc(c.productId).get();
+              const tp = pdoc.exists ? pdoc.data() : { title: 'Unknown' };
+              const time = c.timestamp ? this.timeAgo(c.timestamp.toDate()) : 'Just now';
+              items.push(
+                '<div class="p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">' +
+                  '<div class="flex items-center gap-3 min-w-0">' +
+                    '<div class="w-10 h-10 rounded-full flex items-center justify-center text-sm shrink-0" style="background:linear-gradient(135deg,#7c3aed20,#ec489920);color:#7c3aed;"><i class="fa-solid fa-mouse-pointer"></i></div>' +
+                    '<div class="min-w-0"><div class="font-medium text-sm truncate">Link clicked</div><div class="text-xs text-gray-500 truncate">' + tp.title + '</div></div>' +
+                  '</div>' +
+                  '<div class="text-[10px] text-gray-400 shrink-0 ml-2">' + time + '</div>' +
+                '</div>'
+              );
+            }
+            document.getElementById('dash-activity').innerHTML = items.join('');
+          }
+        } catch (err) { console.error(err); }
+      },
+
+      async loadLeaderboard() {
+        try {
+          const snap = await this.db.collection('users').where('role', 'in', ['influencer', 'admin']).orderBy('totalEarnings', 'desc').limit(20).get();
+          const list = document.getElementById('leaderboard-list');
+          if (snap.empty) {
+            list.innerHTML = '<div class="p-6 text-center text-gray-400 text-sm">No data yet</div>';
+            return;
+          }
+          list.innerHTML = snap.docs.map((d, i) => {
+            const u = d.data();
+            const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+            const bg = i < 3 ? 'bg-gradient-to-r from-yellow-50 to-transparent dark:from-yellow-900/10 dark:to-transparent' : '';
+            return '<div class="grid grid-cols-12 gap-2 sm:gap-4 p-3 sm:p-4 items-center hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ' + bg + '">' +
+              '<div class="col-span-2 text-center font-extrabold text-lg">' + medal + '</div>' +
+              '<div class="col-span-6 flex items-center gap-2 sm:gap-3 min-w-0">' +
+                '<img src="https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name || 'U') + '&background=random&bold=true&size=64" class="w-8 h-8 rounded-full shrink-0">' +
+                '<div class="min-w-0"><span class="font-semibold text-sm truncate block">' + (u.name || 'User') + '</span><span class="text-[10px] text-gray-400 font-medium">' + (u.tier || 'Bronze') + '</span></div>' +
+              '</div>' +
+              '<div class="col-span-4 text-right font-bold text-green-600">₹' + (u.totalEarnings || 0).toLocaleString() + '</div>' +
+            '</div>';
+          }).join('');
+        } catch (err) {
+          document.getElementById('leaderboard-list').innerHTML = '<div class="p-6 text-center text-gray-400 text-sm">Failed to load leaderboard</div>';
+        }
+      },
+
+      toggleWithdrawFields() {
+        const m = document.getElementById('wd-method').value;
+        document.getElementById('wd-upi-field').style.display = m === 'upi' ? '' : 'none';
+        const bankFields = document.getElementById('wd-bank-fields');
+        if (m === 'bank') { bankFields.classList.remove('section-hidden'); bankFields.style.display = ''; }
+        else { bankFields.classList.add('section-hidden'); }
+      },
+
+      async loadWithdrawals() {
+        try {
+          const settings = await this.db.collection('settings').doc('global').get();
+          if (settings.exists) {
+            this.withdrawalMin = settings.data().minWithdrawal || 100;
+            this.supportEmail = settings.data().supportEmail || 'support@nexconnect.com';
+          }
+        } catch (err) { console.error(err); }
+
+        document.getElementById('wd-balance').innerText = '₹' + (this.profile.balance || 0);
+        document.getElementById('wd-min').innerText = '₹' + this.withdrawalMin;
+        document.getElementById('support-email').href = 'mailto:' + this.supportEmail;
+        document.getElementById('support-email').innerText = this.supportEmail;
+
+        try {
+          const snap = await this.db.collection('withdrawals').where('userId', '==', this.user.uid).orderBy('createdAt', 'desc').get();
+          const container = document.getElementById('wd-history');
+          if (snap.empty) {
+            container.innerHTML = '<div class="p-6 text-center text-gray-400 text-sm">No withdrawal requests yet</div>';
+            return;
+          }
+          container.innerHTML = snap.docs.map(d => {
+            const w = d.data();
+            const sc = w.status === 'approved' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' : w.status === 'rejected' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300';
+            return '<div class="p-4 flex items-center justify-between">' +
+              '<div><div class="font-bold">₹' + w.amount + '</div><div class="text-xs text-gray-500">' + w.method.toUpperCase() + ' • ' + (w.createdAt?.toDate().toLocaleDateString() || '') + '</div>' + (w.reason ? '<div class="text-xs text-red-500 mt-1">Reason: ' + w.reason + '</div>' : '') + '</div>' +
+              '<span class="px-3 py-1 rounded-full text-[10px] font-bold ' + sc + '">' + w.status.toUpperCase() + '</span></div>';
+          }).join('');
+        } catch (err) {
+          document.getElementById('wd-history').innerHTML = '<div class="p-6 text-center text-gray-400 text-sm">Failed to load history</div>';
+        }
+      },
+
+      async submitWithdrawal(e) {
+        e.preventDefault();
+        const amount = parseFloat(document.getElementById('wd-amount').value);
+        const method = document.getElementById('wd-method').value;
+        if (amount < this.withdrawalMin) { this.toast('Minimum withdrawal is ₹' + this.withdrawalMin, 'error'); return; }
+        if (amount > (this.profile.balance || 0)) { this.toast('Insufficient balance', 'error'); return; }
+
+        const details = method === 'upi'
+          ? { upiId: document.getElementById('wd-upi').value.trim() }
+          : {
+              accountName: document.getElementById('wd-acc-name').value.trim(),
+              accountNumber: document.getElementById('wd-acc-number').value.trim(),
+              ifsc: document.getElementById('wd-ifsc').value.trim()
+            };
+
+        if (method === 'upi' && !details.upiId) { this.toast('Please enter UPI ID', 'error'); return; }
+        if (method === 'bank' && (!details.accountName || !details.accountNumber || !details.ifsc)) { this.toast('Please fill all bank details', 'error'); return; }
+
+        await this.db.collection('withdrawals').add({
+          userId: this.user.uid, userName: this.profile.name, amount, method, details,
+          status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        await this.db.collection('users').doc(this.user.uid).update({ balance: firebase.firestore.FieldValue.increment(-amount) });
+        this.profile.balance = (this.profile.balance || 0) - amount;
+        document.getElementById('wd-amount').value = '';
+        this.toast('Withdrawal request submitted!');
+        this.loadWithdrawals();
+      },
+
+      async loadReferrals() {
+        const code = this.profile.referralCode || '';
+        document.getElementById('ref-code').innerText = code;
+        document.getElementById('ref-link').value = window.location.origin + window.location.pathname + '?ref=' + code;
+        document.getElementById('ref-earnings').innerText = '₹' + (this.profile.referralEarnings || 0);
+
+        try {
+          const snap = await this.db.collection('users').where('referredBy', '==', this.user.uid).get();
+          document.getElementById('ref-count').innerText = snap.size;
+          document.getElementById('ref-active').innerText = snap.size;
+          document.getElementById('ref-total-sales').innerText = '₹' + snap.docs.reduce((a, d) => a + (d.data().totalSales || 0), 0);
+
+          const list = document.getElementById('ref-list');
+          if (snap.empty) {
+            list.innerHTML = '<div class="p-6 text-center text-gray-400 text-sm">No referrals yet. Share your code!</div>';
+            return;
+          }
+          list.innerHTML = snap.docs.map(d => {
+            const u = d.data();
+            return '<div class="p-4 flex items-center justify-between">' +
+              '<div class="flex items-center gap-3"><img src="https://ui-avatars.com/api/?name=' + encodeURIComponent(u.name || 'U') + '&background=random&bold=true&size=64" class="w-8 h-8 rounded-full"><div><div class="font-semibold text-sm">' + (u.name || 'User') + '</div><div class="text-xs text-gray-500">Joined ' + (u.createdAt?.toDate().toLocaleDateString() || 'recently') + '</div></div></div>' +
+              '<div class="text-right"><div class="font-bold text-sm text-green-600">₹' + (u.totalEarnings || 0) + '</div><div class="text-[10px] text-gray-500">their earnings</div></div>' +
+            '</div>';
+          }).join('');
+        } catch (err) {
+          document.getElementById('ref-list').innerHTML = '<div class="p-6 text-center text-gray-400 text-sm">Failed to load referrals</div>';
+        }
+      },
+
+      shareReferral(platform) {
+        const link = document.getElementById('ref-link').value;
+        const text = encodeURIComponent('Join NexConnect and start earning! Use my code: ' + this.profile.referralCode + ' ' + link);
+        if (platform === 'whatsapp') window.open('https://wa.me/?text=' + text, '_blank');
+        if (platform === 'telegram') window.open('https://t.me/share/url?url=' + encodeURIComponent(link), '_blank');
+      },
+
+      loadSupport() {
+        const container = document.getElementById('support-messages');
+        container.innerHTML = '<div class="text-center py-10"><div class="w-16 h-16 bg-brand-100 dark:bg-brand-800/30 rounded-full flex items-center justify-center mx-auto mb-3"><i class="fa-solid fa-headset text-brand-600 dark:text-brand-400 text-2xl"></i></div><h4 class="font-bold text-sm">How can we help?</h4><p class="text-xs text-gray-500">Start a conversation with our support team.</p></div>';
+
+        const unsub = this.db.collection('support')
+          .where('userId', '==', this.user.uid)
+          .orderBy('createdAt', 'asc')
+          .onSnapshot(snap => {
+            if (snap.empty) return;
+            container.innerHTML = '';
+            snap.docs.forEach(d => this.renderSupportMessage(d.data()));
+            container.scrollTop = container.scrollHeight;
+          });
+        this.unsubscribers.push(unsub);
+      },
+
+      renderSupportMessage(msg) {
+        const container = document.getElementById('support-messages');
+        const time = msg.createdAt?.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) || '';
+        if (msg.sender === 'user') {
+          container.innerHTML += '<div class="flex justify-end"><div class="max-w-[80%] px-4 py-2.5 rounded-2xl rounded-tr-sm text-sm text-white" style="background:linear-gradient(135deg,#7c3aed,#a855f7);">' + msg.text + '<div class="text-[10px] text-white/60 text-right mt-1">' + time + '</div></div></div>';
+        } else {
+          container.innerHTML += '<div class="flex justify-start"><div class="max-w-[80%] bg-gray-100 dark:bg-gray-800 px-4 py-2.5 rounded-2xl rounded-tl-sm text-sm"><div class="text-[10px] font-bold text-brand-600 mb-1">Support</div>' + msg.text + '<div class="text-[10px] text-gray-400 text-right mt-1">' + time + '</div></div></div>';
+        }
+      },
+
+      async sendSupportMessage(e) {
+        e.preventDefault();
+        const input = document.getElementById('support-input');
+        const text = input.value.trim();
+        if (!text) return;
+        await this.db.collection('support').add({
+          userId: this.user.uid, userName: this.profile.name, text,
+          sender: 'user', read: false, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        input.value = '';
+      },
+
+      async loadNotifications() {
+        try {
+          const snap = await this.db.collection('notifications')
+            .where('userId', 'in', [this.user.uid, 'ALL'])
+            .orderBy('createdAt', 'desc')
+            .limit(50).get();
+          const container = document.getElementById('notifications-list');
+          if (snap.empty) {
+            container.innerHTML = '<div class="p-6 text-center text-gray-400 text-sm">No notifications yet</div>';
+            return;
+          }
+          container.innerHTML = snap.docs.map(d => {
+            const n = d.data();
+            return '<div class="p-4 flex items-start gap-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors ' + (n.read ? '' : 'bg-brand-50/50 dark:bg-brand-900/10') + '">' +
+              '<div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style="background:linear-gradient(135deg,#7c3aed20,#ec489920);"><i class="fa-regular fa-bell text-brand-600"></i></div>' +
+              '<div class="min-w-0 flex-1"><div class="font-semibold text-sm">' + n.title + '</div><div class="text-sm text-gray-500 mt-0.5">' + n.message + '</div><div class="text-[10px] text-gray-400 mt-1">' + (n.createdAt?.toDate().toLocaleString() || '') + '</div></div>' +
+            '</div>';
+          }).join('');
+          snap.docs.forEach(d => { if (!d.data().read) this.db.collection('notifications').doc(d.id).update({ read: true }); });
+        } catch (err) {
+          document.getElementById('notifications-list').innerHTML = '<div class="p-6 text-center text-gray-400 text-sm">Failed to load notifications</div>';
+        }
+      },
+
+      loadProfilePage() {
+        const p = this.profile;
+        document.getElementById('profile-name').innerText = p.name;
+        document.getElementById('profile-email').innerText = p.email;
+        document.getElementById('profile-role').innerText = p.role === 'influencer' ? 'Content Creator' : p.role === 'admin' ? 'Admin' : 'Buyer';
+        document.getElementById('profile-balance').innerText = '₹' + (p.balance || 0);
+        document.getElementById('profile-clicks').innerText = p.totalClicks || 0;
+        document.getElementById('profile-avatar').src = this.user?.photoURL || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(p.name) + '&background=7c3aed&color=fff&bold=true&size=128';
+        document.getElementById('edit-name').value = p.name || '';
+        document.getElementById('edit-youtube').value = p.socialLinks?.youtube || '';
+        document.getElementById('edit-instagram').value = p.socialLinks?.instagram || '';
+        document.getElementById('edit-tiktok').value = p.socialLinks?.tiktok || '';
+        document.getElementById('edit-followers').value = p.followerCount || '';
+      },
+
+      async updateProfile(e) {
+        e.preventDefault();
+        const updates = {
+          name: document.getElementById('edit-name').value.trim(),
+          socialLinks: {
+            youtube: document.getElementById('edit-youtube').value.trim(),
+            instagram: document.getElementById('edit-instagram').value.trim(),
+            tiktok: document.getElementById('edit-tiktok').value.trim(),
+          },
+          followerCount: parseInt(document.getElementById('edit-followers').value) || 0
+        };
+        await this.db.collection('users').doc(this.user.uid).update(updates);
+        Object.assign(this.profile, updates);
+        this.updateNavProfile();
+        this.toast('Profile updated!');
+      },
+
+      updateNavProfile() {
+        if (!this.profile) return;
+        const name = this.profile.name || 'User';
+        document.getElementById('nav-name').innerText = name;
+        document.getElementById('menu-name').innerText = name;
+        document.getElementById('menu-email').innerText = this.profile.email;
+        document.getElementById('menu-role').innerText = this.profile.role === 'influencer' ? 'Content Creator' : this.profile.role === 'admin' ? 'Admin' : 'Buyer';
+        document.getElementById('nav-avatar').src = this.user?.photoURL || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&background=7c3aed&color=fff&bold=true&size=64';
+      },
+
+      toggleProfileMenu(e) {
+        if (e) e.stopPropagation();
+        const menu = document.getElementById('profile-menu');
+        if (menu.classList.contains('section-hidden')) {
+          menu.classList.remove('section-hidden');
+          menu.style.display = '';
+        } else {
+          menu.classList.add('section-hidden');
+        }
+      },
+      closeProfileMenu() {
+        document.getElementById('profile-menu').classList.add('section-hidden');
+      },
+
+      startListeners() {
+        this.unsubscribers.forEach(u => u());
+        this.unsubscribers = [];
+
+        const profileUnsub = this.db.collection('users').doc(this.user.uid).onSnapshot(doc => {
+          if (doc.exists) {
+            this.profile = doc.data();
+            this.updateNavProfile();
+          }
+        });
+        this.unsubscribers.push(profileUnsub);
+
+        const bmUnsub = this.db.collection('bookmarks').where('userId', '==', this.user.uid).onSnapshot(snap => {
+          this.bookmarks = new Set(snap.docs.map(d => d.data().productId));
+        });
+        this.unsubscribers.push(bmUnsub);
+
+        const notifUnsub = this.db.collection('notifications').where('userId', 'in', [this.user.uid, 'ALL']).where('read', '==', false).onSnapshot(snap => {
+          document.getElementById('notif-badge').classList.toggle('section-hidden', snap.empty);
+        });
+        this.unsubscribers.push(notifUnsub);
+      },
+
+      async loadLegal(type, elId) {
+        try {
+          const doc = await this.db.collection('settings').doc('global').get();
+          const content = doc.exists ? (doc.data()[type] || '') : '';
+          document.getElementById(elId).innerHTML = content ? content.replace(/\n/g, '<br>') : '<p class="text-gray-500">No content available.</p>';
+        } catch (err) {
+          document.getElementById(elId).innerHTML = '<p class="text-gray-500">Failed to load content.</p>';
+        }
+      },
+
+      scrollToProducts() {
+        document.getElementById('products-section').scrollIntoView({ behavior: 'smooth' });
+      },
+
+      copyText(text, msg) {
+        navigator.clipboard.writeText(text).then(() => this.toast(msg || 'Copied!')).catch(() => {
+          const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+          this.toast(msg || 'Copied!');
+        });
+      },
+
+      toast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const bg = type === 'error' ? 'background:#ef4444;' : type === 'info' ? 'background:#3b82f6;' : 'background:linear-gradient(135deg,#7c3aed,#a855f7);';
+        el.className = 'toast-slide pointer-events-auto';
+        el.style.cssText = bg + 'color:#fff;padding:14px 18px;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,0.2);display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;';
+        const icon = type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check';
+        el.innerHTML = '<i class="fa-solid ' + icon + '"></i><span>' + message + '</span>';
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.transition = 'all 0.3s ease';
+          el.style.opacity = '0';
+          el.style.transform = 'translateX(100px)';
+          setTimeout(() => el.remove(), 300);
+        }, 3200);
+      },
+
+      stripHtml(html) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        return tmp.textContent || tmp.innerText || '';
+      },
+
+      timeAgo(date) {
+        const seconds = Math.floor((new Date() - date) / 1000);
+        const intervals = { year: 31536000, month: 2592000, week: 604800, day: 86400, hour: 3600, minute: 60 };
+        for (const [unit, sec] of Object.entries(intervals)) {
+          const v = Math.floor(seconds / sec);
+          if (v >= 1) return v + ' ' + unit + (v > 1 ? 's' : '') + ' ago';
+        }
+        return 'Just now';
+      }
+    };
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('profile-menu');
+      if (menu && !menu.classList.contains('section-hidden') && !e.target.closest('[onclick*="toggleProfileMenu"]') && !menu.contains(e.target)) {
+        app.closeProfileMenu();
+      }
+    });
+
+    app.init();
+  </script>
+</body>
+</html>
